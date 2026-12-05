@@ -1075,10 +1075,17 @@ body.gm-modal-open {
 
 /* ---------- 响应式 ---------- */
 
+/* 返回按钮只在手机单栏详情里出现 */
+#gm_modal .gm-back-btn {
+    display: none;
+}
+
 @media (max-width: 900px) {
     #gm_modal .gm-shell {
         width: 100vw;
         height: 100vh;
+        height: 100dvh;
+        max-height: 100dvh;
         border-radius: 0;
     }
 
@@ -1103,17 +1110,193 @@ body.gm-modal-open {
     }
 }
 
-@media (max-width: 640px) {
-    .gm-settings {
-        flex-direction: column;
-        align-items: flex-start;
+/* 手机：单栏布局，列表和详情分屏切换 */
+@media (max-width: 720px) {
+    #gm_modal .gm-shell {
+        border: none;
     }
 
-    #gm_modal .gm-scroll {
-        padding: 12px;
+    #gm_modal .gm-body {
+        position: relative;
+    }
+
+    #gm_modal .gm-side {
+        max-height: none;
+        flex: 1 1 auto;
+        border-bottom: none;
+        padding: 8px 10px 10px;
+    }
+
+    #gm_modal .gm-shell:not(.is-detail) .gm-main {
+        display: none;
+    }
+
+    #gm_modal .gm-shell.is-detail .gm-side {
+        display: none;
+    }
+
+    #gm_modal .gm-main {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    #gm_modal .gm-head {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+        gap: 8px;
+    }
+
+    #gm_modal .gm-head-title {
+        font-size: 15px;
+        gap: 6px;
+        flex-wrap: nowrap;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    #gm_modal .gm-head-title #gm_title {
+        white-space: nowrap;
+        flex: 0 0 auto;
+    }
+
+    /* 手机上宽度宝贵：统计数字让位给标题和操作按钮 */
+    #gm_modal .gm-head-title .gm-badge {
+        display: none;
+    }
+
+    #gm_modal .gm-head-actions {
+        gap: 2px;
+    }
+
+    #gm_modal .gm-icon-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 15px;
+    }
+
+    #gm_modal .gm-char-header {
+        padding: 10px 12px 8px;
+        gap: 10px;
+    }
+
+    #gm_modal .gm-char-big-avatar {
+        width: 46px;
+        height: 46px;
+    }
+
+    #gm_modal .gm-back-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        padding: 0;
+        align-self: center;
+    }
+
+    #gm_modal .gm-char-ident {
+        flex: 1 1 120px;
+        min-width: 0;
     }
 
     #gm_modal .gm-char-title {
         font-size: 16px;
+    }
+
+    #gm_modal .gm-char-actions {
+        gap: 6px;
+    }
+
+    #gm_modal .gm-char-actions .gm-btn {
+        flex: 1 1 auto;
+        min-height: 36px;
+        padding: 0 8px;
+        font-size: 12px;
+    }
+
+    #gm_modal .gm-scroll {
+        padding: 10px;
+        gap: 10px;
+    }
+
+    #gm_modal .gm-card {
+        padding: 10px;
+    }
+
+    #gm_modal .gm-card-head {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    #gm_modal .gm-card-tools {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    #gm_modal .gm-search-sm {
+        flex: 1 1 120px;
+    }
+
+    #gm_modal .gm-greet {
+        padding: 10px;
+    }
+
+    #gm_modal .gm-greet-head {
+        flex-wrap: wrap;
+    }
+
+    #gm_modal .gm-greet-actions {
+        margin-left: auto;
+        gap: 3px;
+    }
+
+    #gm_modal .gm-btn-sm {
+        min-width: 32px;
+        min-height: 32px;
+        font-size: 12px;
+    }
+
+    #gm_modal .gm-greet-actions .gm-toggle {
+        min-width: 46px;
+    }
+
+    #gm_modal .gm-textarea,
+    #gm_modal .gm-input {
+        font-size: 16px;
+    }
+
+    #gm_modal .gm-char {
+        padding: 9px 10px;
+    }
+
+    #gm_modal .gm-char-name {
+        font-size: 14px;
+    }
+
+    #gm_modal .gm-savebar {
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+        gap: 8px;
+    }
+
+    #gm_modal .gm-savebar-info {
+        font-size: 11px;
+    }
+
+    #gm_modal .gm-savebar-actions {
+        gap: 6px;
+    }
+
+    #gm_modal .gm-savebar-actions .gm-btn {
+        min-height: 38px;
+        padding: 0 10px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 640px) {
+    .gm-settings {
+        flex-direction: column;
+        align-items: flex-start;
     }
 }

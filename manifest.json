@@ -6,7 +6,7 @@
     "js": "index.js",
     "css": "style.css",
     "author": "y145-cloud",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "homePage": "https://github.com/y145-cloud/SillyTavern-GreetingManager",
     "auto_update": false,
     "minimum_client_version": "1.12.0"

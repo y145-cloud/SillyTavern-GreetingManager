@@ -11,12 +11,15 @@
 import { getContext } from '../../../extensions.js';
 
 const MODULE = 'greeting-manager';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const SNAPSHOT_DB = 'tavern-greeting-manager';
 const SNAPSHOT_STORE = 'snapshots';
 const SNAPSHOT_PER_CHAR = 20;
 const SNAPSHOT_TOTAL = 300;
+
+/** 单栏（手机 / 平板竖屏）布局的断点，与 style.css 保持一致。 */
+const MOBILE_QUERY = '(max-width: 720px)';
 
 /* ------------------------------------------------------------------ */
 /* 基础工具                                                            */
@@ -136,6 +139,19 @@ function toastOnce(key, message, type = 'info') {
     if (onceShown.has(key)) return;
     onceShown.add(key);
     toast(message, type);
+}
+
+function isMobile() {
+    try {
+        return window.matchMedia(MOBILE_QUERY).matches;
+    } catch {
+        return window.innerWidth <= 720;
+    }
+}
+
+/** 手机单栏布局：列表 / 详情 两个视图切换。 */
+function setDetail(on) {
+    state.ui.shell?.classList.toggle('is-detail', Boolean(on));
 }
 
 function waitForElement(selector, timeout = 60000) {
@@ -342,6 +358,10 @@ async function init() {
         state.onlyWithGreetings = Boolean(store.onlyWithGreetings);
         state.markDuplicates = Boolean(store.markDuplicates);
 
+        // 手机端（TauriTavern 等）用系统返回键而不是 Esc：打开管理器时压一条历史记录，
+        // 返回键先回到角色列表，再关掉管理器。
+        window.addEventListener('popstate', onPopState);
+
         const container = await waitForElement('#extensions_settings2', 90000);
         if (!container) {
             console.warn('[GreetingManager] 未找到扩展设置容器 #extensions_settings2，扩展未挂载。');
@@ -480,6 +500,7 @@ function ensureModal() {
         savebar,
     );
     state.ui.main = main;
+    state.ui.shell = shell;
 
     const dialog = h('div', { class: 'gm-overlay gm-dialog-overlay', id: 'gm_dialog', hidden: true },
         h('div', { class: 'gm-dialog', role: 'dialog', 'aria-modal': 'true' }),
@@ -525,15 +546,30 @@ async function openManager(avatar) {
         return;
     }
     state.ui.modal.hidden = false;
+    state.ui.modal.classList.add('gm-open');
     document.body.classList.add('gm-modal-open');
+    // 手机返回键支持：管理器本身压一条历史记录。
+    if (!history.state || !history.state.gmManager) {
+        try {
+            history.pushState({ gmManager: true }, '');
+        } catch (error) {
+            console.debug('[GreetingManager] pushState 不可用', error);
+        }
+    }
+    setDetail(false);
     await refreshAll();
+
     const wanted = avatar || settings().lastAvatar;
     const target = state.chars.find((item) => item.avatar === wanted) || state.chars[0];
-    if (target) {
-        await selectCharacter(target.avatar, { force: true });
-    } else {
+    // 手机上先停在角色列表；只有明确指定角色（例如「打开上次」）时才直接进详情。
+    if (!target || (isMobile() && !avatar)) {
         state.ui.main.replaceChildren(emptyMain());
+        state.ui.savebar.hidden = true;
+        setTimeout(() => state.ui.charSearch?.focus(), 50);
+        return;
     }
+    await selectCharacter(target.avatar, { force: true });
+    setDetail(true);
     setTimeout(() => state.ui.charSearch?.focus(), 50);
 }
 
@@ -560,11 +596,50 @@ async function closeManager() {
         }
     }
     state.ui.modal.hidden = true;
+    state.ui.modal.classList.remove('gm-open');
     document.body.classList.remove('gm-modal-open');
+    setDetail(false);
     state.enrichToken += 1;
     state.enriching = false;
     clearDraft();
     state.selected = null;
+    // 关掉自己压进去的那条历史记录；返回键关闭时 history.state 已经没有它了。
+    if (history.state && history.state.gmManager) {
+        try {
+            history.back();
+        } catch (error) {
+            console.debug('[GreetingManager] history.back 不可用', error);
+        }
+    }
+    return true;
+}
+
+function onPopState() {
+    const modal = state.ui.modal;
+    if (!modal || modal.hidden) return;
+    if (state.ui.dialogOpen) {
+        state.ui.dialogClose?.(null);
+        restoreHistoryGuard();
+        return;
+    }
+    if (state.ui.shell?.classList.contains('is-detail') && isMobile()) {
+        setDetail(false);
+        restoreHistoryGuard();
+        return;
+    }
+    closeManager().then((closed) => {
+        if (!closed) restoreHistoryGuard();
+    });
+}
+
+function restoreHistoryGuard() {
+    if (!history.state || !history.state.gmManager) {
+        try {
+            history.pushState({ gmManager: true }, '');
+        } catch (error) {
+            console.debug('[GreetingManager] pushState 不可用', error);
+        }
+    }
 }
 
 function clearDraft() {
@@ -815,6 +890,7 @@ async function selectCharacter(avatar, options = {}) {
         resetDraft(card);
         updateEntry(card);
         renderMain();
+        if (isMobile()) setDetail(true);
     } catch (error) {
         if (token !== selectionToken) return;
         console.error('[GreetingManager] 读取角色卡失败', error);
@@ -928,6 +1004,10 @@ function renderMain() {
 
 function renderCharHeader(draft) {
     return h('div', { class: 'gm-char-header' },
+        h('button', {
+            class: 'gm-btn gm-back-btn', type: 'button', 'aria-label': '返回角色列表', title: '返回角色列表',
+            onclick: () => setDetail(false),
+        }, icon('fa-arrow-left')),
         h('img', {
             class: 'gm-char-big-avatar',
             src: thumbnailUrl(draft.avatar),
