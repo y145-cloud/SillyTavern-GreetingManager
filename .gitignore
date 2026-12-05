@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+docs/*.tmp
+
+# 本地备份
+*.bak-*

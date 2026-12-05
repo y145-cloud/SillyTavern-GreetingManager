@@ -1,0 +1,1119 @@
+/* ==================================================================
+   开场白管理器 Greeting Manager — SillyTavern extension styles
+   颜色全部取自 SillyTavern 主题变量，明暗主题都能自适应。
+   ================================================================== */
+
+/* ---------- 扩展设置面板里的入口 ---------- */
+
+.gm-settings {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    margin: 4px 0;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(127, 127, 127, 0.3));
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--SmartThemeBodyColor, #ffffff) 5%, transparent);
+    color: var(--SmartThemeBodyColor, inherit);
+}
+
+.gm-settings-text {
+    min-width: 0;
+}
+
+.gm-settings-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.gm-settings-title i {
+    color: var(--SmartThemeQuoteColor, #8a7dff);
+}
+
+.gm-version {
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.5;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 8%, transparent);
+}
+
+.gm-settings-desc {
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.45;
+    opacity: 0.72;
+}
+
+.gm-settings-stat {
+    margin-top: 4px;
+    font-size: 11px;
+    opacity: 0.55;
+}
+
+.gm-settings-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.gm-open-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.gm-open-btn.gm-open-last {
+    padding-left: 9px;
+    padding-right: 9px;
+    opacity: 0.75;
+}
+
+/* ---------- 弹窗骨架 ---------- */
+
+body.gm-modal-open {
+    overflow: hidden;
+}
+
+#gm_modal.gm-modal {
+    --gm-accent: var(--SmartThemeQuoteColor, #8a7dff);
+    --gm-border: var(--SmartThemeBorderColor, rgba(127, 127, 127, 0.28));
+    --gm-text: var(--SmartThemeBodyColor, #e8e8ef);
+    --gm-panel: color-mix(in srgb, var(--SmartThemeBlurTintColor, #1c1c24) 94%, #000 6%);
+    --gm-field: color-mix(in srgb, var(--gm-text) 8%, transparent);
+    --gm-hover: color-mix(in srgb, var(--gm-text) 13%, transparent);
+    --gm-muted: color-mix(in srgb, var(--gm-text) 55%, transparent);
+
+    position: fixed;
+    inset: 0;
+    z-index: 40000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gm-text);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+#gm_modal.gm-modal[hidden] {
+    display: none !important;
+}
+
+#gm_modal .gm-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+}
+
+#gm_modal .gm-shell {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: min(1320px, 96vw);
+    height: min(880px, 92vh);
+    border: 1px solid var(--gm-border);
+    border-radius: 16px;
+    background: var(--gm-panel);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+}
+
+#gm_modal .gm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--gm-border);
+}
+
+#gm_modal .gm-head-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    min-width: 0;
+}
+
+#gm_modal .gm-head-title > i {
+    color: var(--gm-accent);
+}
+
+#gm_modal .gm-badge {
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.6;
+    background: var(--gm-field);
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#gm_modal .gm-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+#gm_modal .gm-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+
+/* ---------- 左侧角色列表 ---------- */
+
+#gm_modal .gm-side {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-right: 1px solid var(--gm-border);
+    background: color-mix(in srgb, var(--gm-text) 3%, transparent);
+    min-height: 0;
+}
+
+#gm_modal .gm-side-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border: 1px solid var(--gm-border);
+    border-radius: 9px;
+    background: var(--gm-field);
+    flex-shrink: 0;
+}
+
+#gm_modal .gm-side-search > i {
+    font-size: 12px;
+    opacity: 0.55;
+}
+
+#gm_modal .gm-side-search .gm-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 8px 0;
+}
+
+#gm_modal .gm-side-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+#gm_modal .gm-char-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-right: 2px;
+}
+
+#gm_modal .gm-char {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+#gm_modal .gm-char:hover {
+    background: var(--gm-hover);
+}
+
+#gm_modal .gm-char.is-active {
+    background: color-mix(in srgb, var(--gm-accent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--gm-accent) 42%, transparent);
+}
+
+#gm_modal .gm-char-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--gm-field);
+}
+
+#gm_modal .gm-char-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+}
+
+#gm_modal .gm-char-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#gm_modal .gm-char-sub {
+    font-size: 11px;
+    opacity: 0.6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#gm_modal .gm-char-chip {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--gm-field);
+    opacity: 0.8;
+}
+
+/* ---------- 右侧详情 ---------- */
+
+#gm_modal .gm-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+#gm_modal .gm-char-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--gm-border);
+    flex-shrink: 0;
+}
+
+#gm_modal .gm-char-big-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--gm-field);
+}
+
+#gm_modal .gm-char-ident {
+    flex: 1;
+    min-width: 0;
+}
+
+#gm_modal .gm-char-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#gm_modal .gm-char-subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    opacity: 0.65;
+}
+
+#gm_modal .gm-char-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+#gm_modal .gm-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* ---------- 卡片 ---------- */
+
+#gm_modal .gm-card {
+    border: 1px solid var(--gm-border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--gm-text) 3%, transparent);
+    padding: 12px 14px;
+}
+
+#gm_modal .gm-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+#gm_modal .gm-card-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#gm_modal .gm-card-head h3 > i {
+    color: var(--gm-accent);
+    font-size: 12px;
+}
+
+#gm_modal .gm-pill {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--gm-field);
+    opacity: 0.85;
+}
+
+#gm_modal .gm-card-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#gm_modal .gm-card-tools-bottom {
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+/* ---------- 按钮 ---------- */
+
+#gm_modal .gm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--gm-border);
+    background: var(--gm-field);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+#gm_modal .gm-btn:hover:not(:disabled) {
+    background: var(--gm-hover);
+}
+
+#gm_modal .gm-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+#gm_modal .gm-btn.gm-primary {
+    background: color-mix(in srgb, var(--gm-accent) 80%, #000 6%);
+    border-color: color-mix(in srgb, var(--gm-accent) 65%, transparent);
+    color: #ffffff;
+}
+
+#gm_modal .gm-btn.gm-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--gm-accent) 92%, #000 4%);
+}
+
+#gm_modal .gm-btn.gm-danger {
+    color: #ff7b7b;
+    border-color: color-mix(in srgb, #ff6b6b 48%, transparent);
+    background: color-mix(in srgb, #ff6b6b 12%, transparent);
+}
+
+#gm_modal .gm-btn.gm-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, #ff6b6b 20%, transparent);
+}
+
+#gm_modal .gm-btn-sm {
+    padding: 3px 9px;
+    font-size: 12px;
+}
+
+#gm_modal .gm-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+#gm_modal .gm-icon-btn:hover:not(:disabled) {
+    background: var(--gm-hover);
+    opacity: 1;
+}
+
+#gm_modal .gm-icon-btn.gm-icon-sm {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+}
+
+#gm_modal .gm-icon-btn.is-danger:hover:not(:disabled) {
+    color: #ff6b6b;
+    background: color-mix(in srgb, #ff6b6b 15%, transparent);
+}
+
+#gm_modal .gm-icon-btn:disabled {
+    opacity: 0.22;
+    cursor: default;
+}
+
+#gm_modal .gm-icon-btn:disabled:hover {
+    background: transparent;
+}
+
+#gm_modal .gm-link {
+    border: none;
+    background: none;
+    padding: 2px 4px;
+    color: var(--gm-accent);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+#gm_modal .gm-link:hover {
+    text-decoration: underline;
+}
+
+/* ---------- 表单 ---------- */
+
+#gm_modal .gm-textarea,
+#gm_modal .gm-input,
+#gm_modal .gm-select {
+    background: var(--gm-field);
+    border: 1px solid var(--gm-border);
+    border-radius: 8px;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    outline: none;
+}
+
+#gm_modal .gm-textarea:focus,
+#gm_modal .gm-input:focus,
+#gm_modal .gm-select:focus {
+    border-color: color-mix(in srgb, var(--gm-accent) 62%, transparent);
+}
+
+#gm_modal .gm-textarea {
+    width: 100%;
+    resize: vertical;
+    min-height: 96px;
+    line-height: 1.6;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+#gm_modal .gm-select {
+    padding: 5px 8px;
+    font-size: 12px;
+    max-width: 132px;
+}
+
+#gm_modal .gm-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    opacity: 0.78;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+#gm_modal .gm-search-sm {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    border: 1px solid var(--gm-border);
+    border-radius: 8px;
+    background: var(--gm-field);
+}
+
+#gm_modal .gm-search-sm > i {
+    font-size: 11px;
+    opacity: 0.5;
+}
+
+#gm_modal .gm-search-sm .gm-input {
+    width: 132px;
+    border: none;
+    background: transparent;
+    padding: 6px 0;
+    font-size: 12px;
+}
+
+/* ---------- 主开场白 ---------- */
+
+#gm_modal .gm-editor .gm-textarea {
+    display: none;
+}
+
+#gm_modal .gm-editor.is-editing .gm-textarea {
+    display: block;
+}
+
+#gm_modal .gm-editor.is-editing .gm-first-preview {
+    display: none;
+}
+
+#gm_modal .gm-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#gm_modal .gm-first-preview {
+    max-height: 190px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--gm-field);
+    cursor: text;
+}
+
+#gm_modal .gm-warn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #ffb020;
+}
+
+#gm_modal .gm-warn[hidden] {
+    display: none !important;
+}
+
+/* ---------- 开场白条目 ---------- */
+
+#gm_modal .gm-greets {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#gm_modal .gm-greet {
+    border: 1px solid var(--gm-border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    background: color-mix(in srgb, var(--gm-text) 2.5%, transparent);
+}
+
+#gm_modal .gm-greet.has-dup {
+    border-color: color-mix(in srgb, #ffb020 48%, var(--gm-border));
+}
+
+#gm_modal .gm-greet.is-editing {
+    border-color: color-mix(in srgb, var(--gm-accent) 48%, var(--gm-border));
+}
+
+#gm_modal .gm-greet-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 26px;
+    margin-bottom: 2px;
+}
+
+#gm_modal .gm-idx {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: var(--gm-field);
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.8;
+}
+
+#gm_modal .gm-greet-chars {
+    font-size: 11px;
+    opacity: 0.55;
+    white-space: nowrap;
+}
+
+#gm_modal .gm-flag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #ffb020 20%, transparent);
+    color: #ffb020;
+    white-space: nowrap;
+}
+
+#gm_modal .gm-greet-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+#gm_modal .gm-greet-text {
+    max-height: 112px;
+    overflow-y: auto;
+    padding: 2px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#gm_modal .gm-greet-text:hover {
+    background: var(--gm-field);
+}
+
+#gm_modal .gm-greet-input {
+    display: none;
+    margin-top: 4px;
+}
+
+#gm_modal .gm-greet.is-editing .gm-greet-text {
+    display: none;
+}
+
+#gm_modal .gm-greet.is-editing .gm-greet-input {
+    display: block;
+}
+
+#gm_modal .gm-toggle {
+    min-width: 54px;
+    margin-left: 4px;
+}
+
+/* ---------- 群聊开场白折叠区 ---------- */
+
+#gm_modal .gm-details {
+    padding: 0;
+}
+
+#gm_modal .gm-summary {
+    list-style: none;
+    margin: 0;
+    padding: 12px 14px;
+    cursor: pointer;
+    user-select: none;
+}
+
+#gm_modal .gm-summary::-webkit-details-marker {
+    display: none;
+}
+
+#gm_modal .gm-summary::marker {
+    content: '';
+}
+
+#gm_modal .gm-details[open] > .gm-summary {
+    border-bottom: 1px solid var(--gm-border);
+    margin-bottom: 0;
+}
+
+#gm_modal .gm-details-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 14px 14px;
+}
+
+#gm_modal .gm-summary-hint {
+    font-size: 11px;
+    font-weight: 400;
+}
+
+/* ---------- 底部保存栏 ---------- */
+
+#gm_modal .gm-savebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--gm-border);
+    background: color-mix(in srgb, var(--gm-text) 4%, transparent);
+    flex-shrink: 0;
+}
+
+#gm_modal .gm-savebar[hidden] {
+    display: none !important;
+}
+
+#gm_modal .gm-savebar-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    opacity: 0.72;
+}
+
+#gm_modal .gm-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #5cb85c;
+    flex-shrink: 0;
+}
+
+#gm_modal .gm-savebar.is-dirty .gm-dot {
+    background: #ffb020;
+    box-shadow: 0 0 8px #ffb020;
+}
+
+#gm_modal .gm-savebar.is-dirty .gm-savebar-info {
+    opacity: 1;
+}
+
+#gm_modal .gm-savebar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* ---------- 提示 / 空状态 / 加载 ---------- */
+
+#gm_modal .gm-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 4px 2px;
+    font-size: 11px;
+    line-height: 1.55;
+    opacity: 0.55;
+}
+
+#gm_modal .gm-main-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px;
+    text-align: center;
+}
+
+#gm_modal .gm-main-empty > i {
+    font-size: 30px;
+    opacity: 0.35;
+}
+
+#gm_modal .gm-main-empty h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+}
+
+#gm_modal .gm-main-empty p {
+    margin: 0;
+    max-width: 440px;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+#gm_modal .gm-empty-note {
+    padding: 14px 10px;
+    border: 1px dashed var(--gm-border);
+    border-radius: 8px;
+    text-align: center;
+    font-size: 12px;
+    opacity: 0.55;
+}
+
+#gm_modal .gm-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+/* ---------- 对话框 / 历史快照 ---------- */
+
+#gm_modal .gm-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+#gm_modal .gm-overlay[hidden] {
+    display: none !important;
+}
+
+#gm_modal .gm-dialog-overlay {
+    z-index: 30;
+}
+
+#gm_modal .gm-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(560px, 100%);
+    max-height: 86%;
+    padding: 16px;
+    border: 1px solid var(--gm-border);
+    border-radius: 14px;
+    background: var(--gm-panel);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
+}
+
+#gm_modal .gm-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#gm_modal .gm-dialog-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+#gm_modal .gm-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 54vh;
+    overflow-y: auto;
+    font-size: 13px;
+}
+
+#gm_modal .gm-dialog-body p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+#gm_modal .gm-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#gm_modal .gm-dialog-quote {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 190px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    border: 1px solid var(--gm-border);
+    border-radius: 8px;
+    background: var(--gm-field);
+}
+
+#gm_modal .gm-dialog-quote .gm-muted {
+    font-size: 11px;
+}
+
+#gm_modal .gm-history {
+    width: min(720px, 100%);
+    height: min(700px, 88%);
+}
+
+#gm_modal .gm-history .gm-dialog-head {
+    align-items: center;
+}
+
+#gm_modal .gm-history-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+#gm_modal .gm-snap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--gm-border);
+    border-radius: 10px;
+}
+
+#gm_modal .gm-snap-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#gm_modal .gm-snap-time {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#gm_modal .gm-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--gm-field);
+    opacity: 0.75;
+}
+
+#gm_modal .gm-tag.is-manual {
+    background: color-mix(in srgb, var(--gm-accent) 26%, transparent);
+    opacity: 1;
+}
+
+#gm_modal .gm-snap-meta {
+    margin-left: auto;
+    font-size: 11px;
+    opacity: 0.55;
+}
+
+#gm_modal .gm-snap-preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 12px;
+    opacity: 0.72;
+}
+
+#gm_modal .gm-snap-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+#gm_modal .gm-muted {
+    color: var(--gm-muted);
+}
+
+/* ---------- 焦点与滚动条 ---------- */
+
+#gm_modal :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--gm-accent) 70%, transparent);
+    outline-offset: 1px;
+}
+
+#gm_modal ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+#gm_modal ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--gm-text) 20%, transparent);
+    border-radius: 4px;
+}
+
+#gm_modal ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 900px) {
+    #gm_modal .gm-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+    }
+
+    #gm_modal .gm-body {
+        flex-direction: column;
+    }
+
+    #gm_modal .gm-side {
+        width: 100%;
+        max-height: 38vh;
+        border-right: none;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    #gm_modal .gm-char-header {
+        flex-wrap: wrap;
+    }
+
+    #gm_modal .gm-char-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 640px) {
+    .gm-settings {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    #gm_modal .gm-scroll {
+        padding: 12px;
+    }
+
+    #gm_modal .gm-char-title {
+        font-size: 16px;
+    }
+}
