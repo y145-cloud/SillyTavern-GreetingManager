@@ -11,7 +11,7 @@
 import { getContext } from '../../../extensions.js';
 
 const MODULE = 'greeting-manager';
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 
 const SNAPSHOT_DB = 'tavern-greeting-manager';
 const SNAPSHOT_STORE = 'snapshots';
@@ -1572,6 +1572,9 @@ async function saveDraft() {
         return true;
     }
 
+    // 先把草稿写进 localStorage：万一 WebView 在请求途中刷新，也不会丢掉这次删除。
+    persistDraftNow();
+
     if (!draft.first_mes.trim()) {
         const proceed = await showDialog({
             title: '主开场白为空',
@@ -1633,7 +1636,20 @@ async function saveDraft() {
             payload.alternate_greetings = draft.alts.map((item) => item.text);
         }
 
-        const response = await api('/api/characters/merge-attributes', payload);
+        // keepalive：就算页面在写入期间被 WebView 刷新，这个请求也会继续完成。
+        // 但 Chromium 对 keepalive 请求体有 64KB 上限，大角色卡会直接失败，这时退回普通请求。
+        const requestInit = {
+            method: 'POST',
+            headers: getContext().getRequestHeaders(),
+            body: JSON.stringify(payload),
+        };
+        let response;
+        try {
+            response = await fetch('/api/characters/merge-attributes', { ...requestInit, keepalive: true });
+        } catch (error) {
+            console.debug('[GreetingManager] keepalive 保存失败，改为普通请求', error);
+            response = await fetch('/api/characters/merge-attributes', requestInit);
+        }
         if (!response.ok) {
             toast(`保存失败：${await apiErrorText(response)}`, 'error');
             return false;
@@ -1656,13 +1672,9 @@ async function saveDraft() {
 
         try {
             const context = getContext();
+            // 不主动 emit CHARACTER_EDITED：部分第三方扩展监听到它后会刷新整个页面，
+            // 在 TauriTavern 上表现就是“一保存/删除就刷新”。这里只同步本地角色数组。
             if (typeof context.getOneCharacter === 'function') await context.getOneCharacter(avatar);
-            const index = (context.characters || []).findIndex((item) => item.avatar === avatar);
-            if (updated && index >= 0 && context.eventSource) {
-                await context.eventSource.emit(context.eventTypes?.CHARACTER_EDITED ?? 'character_edited', {
-                    detail: { id: String(index), character: updated },
-                });
-            }
         } catch (error) {
             console.warn('[GreetingManager] 同步酒馆角色列表失败', error);
         }
