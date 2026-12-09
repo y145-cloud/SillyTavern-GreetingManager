@@ -11,7 +11,7 @@
 import { getContext } from '../../../extensions.js';
 
 const MODULE = 'greeting-manager';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 
 const SNAPSHOT_DB = 'tavern-greeting-manager';
 const SNAPSHOT_STORE = 'snapshots';
@@ -20,6 +20,9 @@ const SNAPSHOT_TOTAL = 300;
 
 /** 单栏（手机 / 平板竖屏）布局的断点，与 style.css 保持一致。 */
 const MOBILE_QUERY = '(max-width: 720px)';
+
+/** 未保存草稿在 localStorage 里的键前缀；页面被意外刷新后用它恢复。 */
+const DRAFT_STORE_KEY = 'gm-draft-v1';
 
 /* ------------------------------------------------------------------ */
 /* 基础工具                                                            */
@@ -268,6 +271,90 @@ function cardSnapshot(card) {
     };
 }
 
+/* ------------------------------------------------------------------ */
+/* 未保存草稿的本地备份（防止页面被 WebView 刷新后丢失删除/编辑）      */
+/* ------------------------------------------------------------------ */
+
+function draftStorageKey(avatar) {
+    return `${DRAFT_STORE_KEY}:${avatar}`;
+}
+
+function persistDraftNow() {
+    const draft = state.draft;
+    if (!draft) return;
+    try {
+        if (!state.dirty) {
+            localStorage.removeItem(draftStorageKey(draft.avatar));
+            return;
+        }
+        localStorage.setItem(draftStorageKey(draft.avatar), JSON.stringify({
+            avatar: draft.avatar,
+            baselineKey: state.baselineKey,
+            first_mes: draft.first_mes,
+            alts: draft.alts.map((item) => item.text),
+            gog: draft.gog.map((item) => item.text),
+            hasGog: draft.hasGog,
+            wasV1: draft.wasV1,
+            savedAt: Date.now(),
+        }));
+    } catch (error) {
+        console.debug('[GreetingManager] 本地草稿保存失败', error);
+    }
+}
+
+const persistDraftDebounced = debounce(persistDraftNow, 400);
+
+function loadPersistedDraft(avatar) {
+    try {
+        const raw = localStorage.getItem(draftStorageKey(avatar));
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || data.avatar !== avatar) return null;
+        return data;
+    } catch {
+        return null;
+    }
+}
+
+function clearPersistedDraft(avatar) {
+    try {
+        if (avatar) localStorage.removeItem(draftStorageKey(avatar));
+    } catch {
+        /* ignore */
+    }
+}
+
+/** 打开某张角色卡时，如果本地留有同一基线的未保存草稿，就恢复它。 */
+function restorePersistedDraft() {
+    const draft = state.draft;
+    if (!draft) return false;
+    const saved = loadPersistedDraft(draft.avatar);
+    if (!saved) return false;
+    // 磁盘上的卡在此期间被改过就别恢复，避免覆盖别人的修改。
+    if (saved.baselineKey !== state.baselineKey) {
+        clearPersistedDraft(draft.avatar);
+        return false;
+    }
+    const restored = {
+        first_mes: String(saved.first_mes ?? ''),
+        alts: Array.isArray(saved.alts)
+            ? saved.alts.map((text) => ({ id: nextId(), text }))
+            : draft.alts,
+        gog: Array.isArray(saved.gog)
+            ? saved.gog.map((text) => ({ id: nextId(), text }))
+            : draft.gog,
+        hasGog: typeof saved.hasGog === 'boolean' ? saved.hasGog : draft.hasGog,
+        wasV1: typeof saved.wasV1 === 'boolean' ? saved.wasV1 : draft.wasV1,
+    };
+    if (draftKey({ ...draft, ...restored }) === state.baselineKey) {
+        clearPersistedDraft(draft.avatar);
+        return false;
+    }
+    Object.assign(draft, restored);
+    refreshDirty();
+    return true;
+}
+
 function normalizeEntry(card) {
     const name = String(card?.name ?? card?.avatar ?? '未命名');
     const avatar = String(card?.avatar ?? '');
@@ -361,6 +448,20 @@ async function init() {
         // 手机端（TauriTavern 等）用系统返回键而不是 Esc：打开管理器时压一条历史记录，
         // 返回键先回到角色列表，再关掉管理器。
         window.addEventListener('popstate', onPopState);
+
+        // 有未保存修改时，刷新/关闭页面前尽量拦一下；同时把草稿立刻写进 localStorage，
+        // 这样即使 TauriTavern 真的把页面重载了，下次打开也能把删除/编辑恢复回来。
+        window.addEventListener('beforeunload', (event) => {
+            persistDraftNow();
+            if (!state.dirty) return undefined;
+            event.preventDefault();
+            event.returnValue = '';
+            return '';
+        });
+        window.addEventListener('pagehide', () => persistDraftNow());
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') persistDraftNow();
+        });
 
         const container = await waitForElement('#extensions_settings2', 90000);
         if (!container) {
@@ -519,6 +620,11 @@ function ensureModal() {
     document.body.append(root);
     state.ui.modal = root;
 
+    // 手机上滑动列表/文本框时，别让手势冒泡到 ST 页面或 WebView 的“下拉刷新”。
+    root.addEventListener('touchmove', (event) => {
+        event.stopPropagation();
+    }, { passive: true });
+
     history.addEventListener('click', (event) => {
         if (event.target === history) closeHistory();
     });
@@ -548,6 +654,7 @@ async function openManager(avatar) {
     state.ui.modal.hidden = false;
     state.ui.modal.classList.add('gm-open');
     document.body.classList.add('gm-modal-open');
+    document.documentElement.classList.add('gm-modal-open');
     // 手机返回键支持：管理器本身压一条历史记录。
     if (!history.state || !history.state.gmManager) {
         try {
@@ -593,11 +700,14 @@ async function closeManager() {
             if (!saved) return;
         } else if (choice !== 'discard') {
             return;
+        } else {
+            clearPersistedDraft(state.draft?.avatar);
         }
     }
     state.ui.modal.hidden = true;
     state.ui.modal.classList.remove('gm-open');
     document.body.classList.remove('gm-modal-open');
+    document.documentElement.classList.remove('gm-modal-open');
     setDetail(false);
     state.enrichToken += 1;
     state.enriching = false;
@@ -868,6 +978,8 @@ async function selectCharacter(avatar, options = {}) {
             if (!saved) return;
         } else if (choice !== 'discard') {
             return;
+        } else {
+            clearPersistedDraft(state.draft?.avatar);
         }
     }
 
@@ -889,6 +1001,10 @@ async function selectCharacter(avatar, options = {}) {
         if (token !== selectionToken) return;
         resetDraft(card);
         updateEntry(card);
+        // 页面被意外刷新过的话，把删除/编辑恢复回来，避免白删。
+        if (restorePersistedDraft()) {
+            toast('已恢复上次未保存的修改（本地备份）', 'info');
+        }
         renderMain();
         if (isMobile()) setDetail(true);
     } catch (error) {
@@ -944,6 +1060,10 @@ async function revertDraft() {
 function refreshDirty() {
     const dirty = Boolean(state.draft) && draftKey(state.draft) !== state.baselineKey;
     state.dirty = dirty;
+    if (state.draft) {
+        if (dirty) persistDraftDebounced();
+        else clearPersistedDraft(state.draft.avatar);
+    }
 
     const bar = state.ui.savebar;
     if (!bar) return;
@@ -1307,22 +1427,31 @@ async function deleteGreeting(kind, index) {
         h('div', { class: 'gm-text' }, truncate(item.text, 280) || '(空)'),
     );
 
-    const confirmed = await showDialog({
+    const choice = await showDialog({
         title: '删除这条开场白？',
         body: h('div', {}, preview,
-            h('p', { class: 'gm-muted' }, '只从角色卡中移除，不会影响已有的聊天记录。保存后生效。')),
+            h('p', { class: 'gm-muted' }, '只从角色卡中移除，不影响已有的聊天记录。')),
         buttons: [
-            { label: '删除', value: true, kind: 'danger' },
-            { label: '取消', value: false },
+            { label: '删除并保存', value: 'save', kind: 'danger' },
+            { label: '仅改草稿', value: 'draft' },
+            { label: '取消', value: 'cancel' },
         ],
     });
-    if (!confirmed) return;
+    if (choice !== 'save' && choice !== 'draft') return;
 
     list.splice(index, 1);
     markDirty();
     renderGreetingList(kind);
     updateCounts();
-    toast('已从草稿中删除，点击「保存到角色卡」后生效', 'info');
+
+    if (choice === 'save') {
+        const saved = await saveDraft();
+        if (!saved) {
+            toast('已从草稿中删除，但还没写回角色卡，请点「保存到角色卡」重试', 'warning');
+        }
+    } else {
+        toast('已从草稿中删除，点击「保存到角色卡」后生效', 'info');
+    }
 }
 
 async function copyGreeting(item) {

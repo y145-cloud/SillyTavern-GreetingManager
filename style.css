@@ -82,6 +82,25 @@ body.gm-modal-open {
     overflow: hidden;
 }
 
+/* 手机 WebView（TauriTavern 等）：打开管理器时禁止过度滚动/下拉刷新，避免整页重载丢掉未保存的修改。 */
+html.gm-modal-open {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+#gm_modal,
+#gm_modal .gm-scroll,
+#gm_modal .gm-side,
+#gm_modal .gm-main,
+#gm_modal .gm-greets {
+    overscroll-behavior: contain;
+}
+
+#gm_modal button,
+#gm_modal .gm-btn {
+    touch-action: manipulation;
+}
+
 #gm_modal.gm-modal {
     --gm-accent: var(--SmartThemeQuoteColor, #8a7dff);
     --gm-border: var(--SmartThemeBorderColor, rgba(127, 127, 127, 0.28));
